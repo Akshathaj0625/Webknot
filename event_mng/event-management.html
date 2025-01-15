@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Management</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: url('image2.jpg') no-repeat center center fixed;
+      background-size: cover;
+      color: #333;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);  
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    h1 {
+      color: white;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    .event-list {
+      margin: 20px auto;
+      max-width: 600px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .event {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .event:last-child {
+      border-bottom: none;
+    }
+
+    button {
+      margin: 5px;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 5px;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .btn-edit {
+      background-color: #007bff;
+    }
+
+    .btn-delete {
+      background-color: #dc3545;
+    }
+
+    .btn-add {
+      background-color: #28a745;
+      margin: 20px auto;
+      display: block;
+    }
+
+    form {
+      display: none;
+      margin: 20px auto;
+      max-width: 600px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    input, textarea {
+      width: 90%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+
+    .btn-submit {
+      background-color: #007bff;
+      color: white;
+    }
+
+    .btn-cancel {
+      background-color: #6c757d;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  
+  
+  <div id="event-list" class="event-list"></div>
+  <button class="btn-add" onclick="showForm()">Add New Event</button>
+
+  <form id="event-form" onsubmit="saveEvent(event)">
+    <input type="hidden" id="event-id">
+    <input type="text" id="event-name" placeholder="Event Name" required>
+    <textarea id="event-description" placeholder="Event Description" required></textarea>
+    <input type="text" id="event-location" placeholder="Event Location" required>
+    <input type="date" id="event-date" required>
+    <button type="submit" class="btn-submit">Save</button>
+    <button type="button" class="btn-cancel" onclick="hideForm()">Cancel</button>
+  </form>
+
+  <script>
+    const apiURL = "http://localhost/event_mng/api.php";
+
+    function fetchEvents() {
+      fetch(apiURL)
+        .then(response => response.json())
+        .then(events => {
+          const eventList = document.getElementById("event-list");
+          eventList.innerHTML = "";
+          events.forEach(event => {
+            eventList.innerHTML += `
+              <div class="event">
+                <div>
+                  <strong>${event.name}</strong><br>
+                  ${event.description}<br>
+                  ${event.location} - ${event.date}
+                </div>
+                <div>
+                  <button class="btn-edit" onclick="editEvent(${event.id}, '${event.name}', '${event.description}', '${event.location}', '${event.date}')">Edit</button>
+                  <button class="btn-delete" onclick="deleteEvent(${event.id})">Delete</button>
+                </div>
+              </div>
+            `;
+          });
+        });
+    }
+
+    function editEvent(id, name, description, location, date) {
+      showForm({ id, name, description, location, date });
+    }
+
+    function showForm(event = null) {
+      const form = document.getElementById("event-form");
+      form.style.display = "block";
+
+      if (event) {
+        document.getElementById("event-id").value = event.id;
+        document.getElementById("event-name").value = event.name;
+        document.getElementById("event-description").value = event.description;
+        document.getElementById("event-location").value = event.location;
+        document.getElementById("event-date").value = event.date;
+      } else {
+        form.reset();
+      }
+    }
+
+    function hideForm() {
+      document.getElementById("event-form").style.display = "none";
+    }
+
+    function saveEvent(e) {
+      e.preventDefault();
+      const id = document.getElementById("event-id").value;
+      const name = document.getElementById("event-name").value;
+      const description = document.getElementById("event-description").value;
+      const location = document.getElementById("event-location").value;
+      const date = document.getElementById("event-date").value;
+
+      const method = id ? "PUT" : "POST";
+      const body = JSON.stringify({ id, name, description, location, date });
+
+      fetch(apiURL, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body,
+      }).then(() => {
+        fetchEvents();
+        hideForm();
+      });
+    }
+
+    function deleteEvent(id) {
+      fetch(apiURL, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      }).then(() => fetchEvents());
+    }
+
+    fetchEvents();
+  </script>
+</body>
+</html>

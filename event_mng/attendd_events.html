@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Manager</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #d88f45, #252121);
+            
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #fff;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #4CAF50;
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #e64444;
+        }
+
+        .form-section, .list-section {
+            margin-bottom: 30px;
+            padding: 15px;
+            border: 1px solid #f0f0f0;
+            border-radius: 10px;
+            background: #fafafa;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        select, button {
+            display: block;
+            width: 100%;
+            max-width: 300px;
+            padding: 10px;
+            margin: 10px auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        select:focus {
+            border-color: #4CAF50;
+            box-shadow: 0 0 5px rgba(76, 175, 80, 0.5);
+        }
+
+        button {
+            background: #4CAF50;
+            color: white;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        .list-section ul {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        .list-section li {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .list-section li:nth-child(odd) {
+            background: #f0f0f0;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                width: 90%;
+                margin: 20px auto;
+                padding: 15px;
+            }
+
+            select, button {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Event Manager</h1>
+        
+        <div class="form-section">
+            <h2>Assign Attendee to Event</h2>
+            <label for="attendeeSelect">Attendee Name:</label>
+            <select id="attendeeSelect"></select>
+            
+            <label for="eventSelect">Event Name:</label>
+            <select id="eventSelect"></select>
+            <br><button id="assignButton">Assign Attendee to Event</button></br>
+            <h1>Events and Attndees details</h1>
+        </div>
+
+        <div class="list-section">
+            <h2>Attendees</h2>
+            <ul id="attendeeList"></ul>
+        </div>
+
+        <div class="list-section">
+            <h2>Events</h2>
+            <ul id="eventList"></ul>
+        </div>
+    </div>
+
+    <script>
+        let attendees = [];
+        let events = [];
+
+        const attendeeList = document.getElementById('attendeeList');
+        const eventList = document.getElementById('eventList');
+        const attendeeSelect = document.getElementById('attendeeSelect');
+        const eventSelect = document.getElementById('eventSelect');
+        const assignButton = document.getElementById('assignButton');
+
+        function renderAttendees() {
+            attendeeList.innerHTML = '';
+            if (attendees.length === 0) {
+                attendeeList.innerHTML = '<li>No attendees available</li>';
+            } else {
+                attendees.forEach(attendee => {
+                    const li = document.createElement('li');
+                    li.textContent = `${attendee.name} - ${attendee.email}`;
+                    attendeeList.appendChild(li);
+                });
+                updateAttendeeDropdown();
+            }
+        }
+
+        function renderEvents() {
+            eventList.innerHTML = '';
+            if (events.length === 0) {
+                eventList.innerHTML = '<li>No events available</li>';
+            } else {
+                events.forEach(event => {
+                    const li = document.createElement('li');
+                    li.textContent = `${event.name} - ${event.date}`;
+                    eventList.appendChild(li);
+                });
+                updateEventDropdown();
+            }
+        }
+
+        function updateAttendeeDropdown() {
+            attendeeSelect.innerHTML = '';
+            if (attendees.length === 0) {
+                attendeeSelect.innerHTML = '<option>No attendees available</option>';
+            } else {
+                attendees.forEach(attendee => {
+                    const option = document.createElement('option');
+                    option.value = attendee.id;
+                    option.textContent = attendee.name;
+                    attendeeSelect.appendChild(option);
+                });
+            }
+        }
+
+        function updateEventDropdown() {
+            eventSelect.innerHTML = '';
+            if (events.length === 0) {
+                eventSelect.innerHTML = '<option>No events available</option>';
+            } else {
+                events.forEach(event => {
+                    const option = document.createElement('option');
+                    option.value = event.id;
+                    option.textContent = event.name;
+                    eventSelect.appendChild(option);
+                });
+            }
+        }
+
+        assignButton.addEventListener('click', function() {
+            const attendeeId = parseInt(attendeeSelect.value);
+            const eventId = parseInt(eventSelect.value);
+
+            if (isNaN(attendeeId) || isNaN(eventId)) {
+                alert('Please select both an attendee and an event.');
+                return;
+            }
+
+            fetch('assignAttendee.php', {
+                method: 'POST',
+                body: new URLSearchParams({ attendeeId, eventId }),
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+            })
+            .then(response => response.text())
+            .then(data => {
+                alert(data);
+                renderAttendees();
+                renderEvents();
+            })
+            .catch(error => console.error('Error assigning attendee:', error));
+        });
+
+        function fetchInitialData() {
+            fetch('fetchAttendees.php')
+                .then(response => response.json())
+                .then(data => {
+                    if (Array.isArray(data)) {
+                        attendees = data;
+                        renderAttendees();
+                    } else {
+                        console.error("Unexpected response for attendees:", data);
+                    }
+                })
+                .catch(error => console.error("Error fetching attendees:", error));
+
+            fetch('fetchEvents.php')
+                .then(response => response.json())
+                .then(data => {
+                    if (Array.isArray(data)) {
+                        events = data;
+                        renderEvents();
+                    } else {
+                        console.error("Unexpected response for events:", data);
+                    }
+                })
+                .catch(error => console.error("Error fetching events:", error));
+        }
+
+        fetchInitialData();
+    </script>
+</body>
+</html>

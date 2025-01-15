@@ -1,0 +1,251 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+    <style>
+        body {
+    font-family: Arial, sans-serif;
+    background: url('image3.jpg') no-repeat center center fixed;
+    background-size: cover;  
+    margin: 0;
+    padding: 20px;
+}
+
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1, h3 {
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 5px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        #task-list ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        #task-list li {
+            background: #f9f9f9;
+            margin-bottom: 5px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            background-color: #ddd;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar-inner {
+            height: 20px;
+            background-color: #4caf50;
+            width: 0%;
+            text-align: center;
+            line-height: 20px;
+            color: white;
+        }
+
+        .status-progress {
+            margin-bottom: 10px;
+        }
+
+        .status-progress h4 {
+            margin: 0 0 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        
+        <h1 style="text-align: center;">TASK MANAGER</h1>
+
+        <div class="form-group">
+            <h3>Create a Task</h3>
+            <label for="event-id">Event ID:</label>
+            <input type="number" id="event-id" placeholder="Enter Event ID">
+
+            <label for="task-name">Task Name:</label>
+            <input type="text" id="task-name" placeholder="Enter Task Name">
+
+            <label for="task-status">Status:</label>
+            <select id="task-status">
+                <option value="Pending">Pending</option>
+                <option value="In-progress">In-progress</option>
+                <option value="Completed">Completed</option>
+            </select>
+
+            <button id="add-task-btn">Add Task</button>
+        </div>
+
+        <div class="form-group">
+            <h3>Get Tasks for an Event</h3>
+            <label for="search-event-id">Event ID:</label>
+            <input type="number" id="search-event-id" placeholder="Enter Event ID">
+            <button id="get-tasks-btn">Get Tasks</button>
+        </div>
+
+        <div id="progress-tracker">
+            <h3>Task Completion Progress</h3>
+            <div id="status-progress-bars"></div>
+        </div>
+
+        <div id="task-list">
+            <h3>Tasks:</h3>
+            <ul id="task-display"></ul>
+        </div>
+
+        <div class="form-group">
+            <h3>Update Task Status</h3>
+            <label for="update-task-id">Task ID:</label>
+            <input type="number" id="update-task-id" placeholder="Enter Task ID">
+
+            <label for="update-task-status">New Status:</label>
+            <select id="update-task-status">
+                <option value="Pending">Pending</option>
+                <option value="In-progress">In-progress</option>
+                <option value="Completed">Completed</option>
+            </select>
+
+            <button id="update-task-btn">Update Task</button>
+        </div>
+    </div>
+
+    <script>
+        const apiUrl = "http://localhost/event_mng/api2.php"; 
+
+        document.getElementById('add-task-btn').addEventListener('click', () => {
+            const eventId = document.getElementById('event-id').value;
+            const taskName = document.getElementById('task-name').value;
+            const status = document.getElementById('task-status').value;
+
+            if (!eventId || !taskName) {
+                alert('Please fill in all fields.');
+                return;
+            }
+
+            fetch(`${apiUrl}/addTask`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ event_id: eventId, task_name: taskName, status: status })
+            })
+            .then(response => response.json())
+            .then(data => alert(data.message))
+            .catch(err => console.error(err));
+        });
+
+        document.getElementById('get-tasks-btn').addEventListener('click', () => {
+            const eventId = document.getElementById('search-event-id').value;
+
+            fetch(`${apiUrl}/getTasks?event_id=${eventId}`)
+                .then(response => response.json())
+                .then(tasks => {
+                    const taskDisplay = document.getElementById('task-display');
+                    const statusProgressBars = document.getElementById('status-progress-bars');
+                    taskDisplay.innerHTML = '';
+                    statusProgressBars.innerHTML = '';
+
+                    if (tasks.length === 0) {
+                        taskDisplay.innerHTML = '<li>No tasks found for this event.</li>';
+                        return;
+                    }
+
+                    let statusCounts = { Pending: 0, 'In-progress': 0, Completed: 0 };
+
+                    tasks.forEach(task => {
+                        const listItem = document.createElement('li');
+                        listItem.textContent = `Task ID: ${task.id}, Name: ${task.task_name}, Status: ${task.status}`;
+                        taskDisplay.appendChild(listItem);
+
+                        if (statusCounts[task.status] !== undefined) {
+                            statusCounts[task.status]++;
+                        }
+                    });
+
+                    const totalTasks = tasks.length;
+                    for (const [status, count] of Object.entries(statusCounts)) {
+                        const progressDiv = document.createElement('div');
+                        progressDiv.className = 'status-progress';
+
+                        const progressTitle = document.createElement('h4');
+                        progressTitle.textContent = `${status}: ${Math.round((count / totalTasks) * 100)}%`;
+
+                        const progressBar = document.createElement('div');
+                        progressBar.className = 'progress-bar';
+
+                        const progressBarInner = document.createElement('div');
+                        progressBarInner.className = 'progress-bar-inner';
+                        progressBarInner.style.width = `${(count / totalTasks) * 100}%`;
+                        progressBarInner.textContent = `${Math.round((count / totalTasks) * 100)}%`;
+
+                        progressBar.appendChild(progressBarInner);
+                        progressDiv.appendChild(progressTitle);
+                        progressDiv.appendChild(progressBar);
+                        statusProgressBars.appendChild(progressDiv);
+                    }
+                })
+                .catch(err => console.error(err));
+        });
+
+        document.getElementById('update-task-btn').addEventListener('click', () => {
+            const taskId = document.getElementById('update-task-id').value;
+            const status = document.getElementById('update-task-status').value;
+
+            if (!taskId) {
+                alert('Please enter a Task ID.');
+                return;
+            }
+
+            fetch(`${apiUrl}/updateTask`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ task_id: taskId, status: status })
+            })
+            .then(response => response.json())
+            .then(data => alert(data.message))
+            .catch(err => console.error(err));
+        });
+    </script>
+</body>
+</html>

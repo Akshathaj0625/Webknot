@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendee Management</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: url('image3.jpg') no-repeat center center fixed;
+      background-size: cover;
+      color: #333;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      background-color: #28a745;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .btn:hover {
+      background-color: #218838;
+    }
+
+    form {
+      display: none;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      margin-bottom: 20px;
+    }
+
+    input, select {
+      width: 90%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+
+    .table-container {
+      display: none;
+      max-width: 600px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    table, th, td {
+      border: 1px solid #ddd;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px;
+    }
+
+    th {
+      background-color: #f2f2f2;
+    }
+
+    .close-btn {
+      background-color: #dc3545;
+      color: white;
+      padding: 5px 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 20px;
+       
+  
+    }
+
+    .close-btn:hover {
+      background-color: #c82333;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="buttons">
+    <button class="btn" onclick="fetchAttendees()">View Attendees</button>
+    <button class="btn" onclick="showForm()">Add Attendee</button>
+    <button class="btn" onclick="fetchDeleteAttendees()">Delete Attendee</button>
+    <button class="btn" onclick="showAssignEventForm()">Assign Event</button>
+  </div>
+
+  <form id="event-form" onsubmit="saveAttendee(event)">
+    <input type="text" id="name" placeholder="Name" required>
+    <input type="email" id="email" placeholder="Email" required>
+    <button type="submit" class="btn">Save</button>
+    <button type="button" class="btn close-btn" onclick="hideForm()">Close</button>
+  </form>
+
+  <div class="table-container" id="attendee-list">
+    <h2>Attendees List</h2>
+    
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+        </tr>
+      </thead>
+      <tbody id="attendees-table-body">
+      </tbody>
+    </table>
+    <button class="close-btn" onclick="hideAttendeeList()">Close</button>
+  </div>
+
+  <div class="table-container" id="delete-attendee-list">
+    <h2>Delete Attendee</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="delete-attendees-table-body">
+      </tbody>
+    </table>
+    <button class="close-btn" onclick="hideDeleteList()">Close</button>
+  </div>
+
+  <div class="table-container" id="assign-event-form">
+    <h2>Assign Event to Attendee</h2>
+    <form onsubmit="assignEventToAttendee(event)">
+      <select id="attendee-select" required>
+        <option value="">Select Attendee</option>
+      </select>
+      <select id="event-select" required>
+        <option value="">Select Event</option>
+      </select>
+      <button type="submit" class="btn">Assign</button>
+      <button type="button" class="btn close-btn" onclick="hideAssignEventForm()">Close</button>
+    </form>
+  </div>
+
+  <script>
+    const apiURL = "http://localhost/event_mng/api1.php";
+
+    function showForm() {
+      document.getElementById("event-form").style.display = "block";
+      document.getElementById("attendee-list").style.display = "none";
+      document.getElementById("delete-attendee-list").style.display = "none";
+      document.getElementById("assign-event-form").style.display = "none";
+    }
+
+    function hideForm() {
+      document.getElementById("event-form").style.display = "none";
+    }
+
+    function hideDeleteList() {
+      document.getElementById("delete-attendee-list").style.display = "none";
+    }
+
+    function hideAttendeeList() {
+      document.getElementById("attendee-list").style.display = "none";
+    }
+
+    function hideAssignEventForm() {
+      document.getElementById("assign-event-form").style.display = "none";
+    }
+
+    function saveAttendee(e) {
+      e.preventDefault();
+
+      const name = document.getElementById("name").value;
+      const email = document.getElementById("email").value;
+
+      const body = JSON.stringify({ name, email });
+
+      fetch(apiURL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+      })
+        .then(response => response.json())
+        .then(data => {
+          if (data.message) {
+            alert(data.message);
+            hideForm();
+
+            document.getElementById("name").value = "";
+            document.getElementById("email").value = "";
+          } else {
+            alert(data.error);
+          }
+        })
+        .catch(error => alert("Error: " + error));
+    }
+
+    function fetchAttendees() {
+      fetch(apiURL)
+        .then(response => response.json())
+        .then(attendees => {
+          const tableBody = document.getElementById("attendees-table-body");
+          tableBody.innerHTML = "";
+
+          attendees.forEach(attendee => {
+            const row = `
+              <tr>
+                <td>${attendee.name}</td>
+                <td>${attendee.email}</td>
+              </tr>
+            `;
+            tableBody.innerHTML += row;
+          });
+
+          document.getElementById("event-form").style.display = "none";
+          document.getElementById("attendee-list").style.display = "block";
+          document.getElementById("delete-attendee-list").style.display = "none";
+        })
+        .catch(error => {
+          console.error("Error fetching attendees:", error);
+        });
+    }
+
+    function fetchDeleteAttendees() {
+      fetch(apiURL)
+        .then(response => response.json())
+        .then(attendees => {
+          const tableBody = document.getElementById("delete-attendees-table-body");
+          tableBody.innerHTML = "";
+
+          attendees.forEach(attendee => {
+            const row = `
+              <tr>
+                <td>${attendee.name}</td>
+                <td>${attendee.email}</td>
+                <td>
+                  <button class="btn" onclick="deleteAttendee(${attendee.id})" style="background-color: #dc3545;">Delete</button>
+                </td>
+              </tr>
+            `;
+            tableBody.innerHTML += row;
+          });
+
+          document.getElementById("delete-attendee-list").style.display = "block";
+          document.getElementById("attendee-list").style.display = "none";
+          document.getElementById("event-form").style.display = "none";
+        })
+        .catch(error => {
+          console.error("Error fetching delete attendees:", error);
+        });
+    }
+
+    function deleteAttendee(attendeeId) {
+      const body = JSON.stringify({ id: attendeeId });
+
+      fetch(apiURL, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: body,
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          if (data.message) {
+            alert(data.message);
+            fetchAttendees(); 
+          } else {
+            alert("Error: " + (data.error || "Something went wrong"));
+          }
+        })
+        .catch((error) => {
+          console.error("Error deleting attendee:", error);
+          alert("There was an error processing your request.");
+        });
+    }
+
+    function showAssignEventForm() {
+      
+      window.location.href = "attendd_events.html";
+    }
+
+    function fetchAttendeesForDropdown() {
+      fetch(apiURL)
+        .then(response => response.json())
+        .then(attendees => {
+          const attendeeSelect = document.getElementById("attendee-select");
+          attendeeSelect.innerHTML = '<option value="">Select Attendee</option>';
+
+          attendees.forEach(attendee => {
+            const option = document.createElement("option");
+            option.value = attendee.id;
+            option.textContent = attendee.name;
+            attendeeSelect.appendChild(option);
+          });
+        })
+        .catch(error => console.error("Error fetching attendees:", error));
+    }
+
+    function fetchEventsForDropdown() {
+      fetch("http://localhost/event_mng/api_events.php")
+        .then(response => response.json())
+        .then(events => {
+          const eventSelect = document.getElementById("event-select");
+          eventSelect.innerHTML = '<option value="">Select Event</option>';
+
+          events.forEach(event => {
+            const option = document.createElement("option");
+            option.value = event.id;
+            option.textContent = event.name;
+            eventSelect.appendChild(option);
+          });
+        })
+        .catch(error => console.error("Error fetching events:", error));
+    }
+
+    function assignEventToAttendee(e) {
+      e.preventDefault();
+
+      const attendeeId = document.getElementById("attendee-select").value;
+      const eventId = document.getElementById("event-select").value;
+
+      if (!attendeeId || !eventId) {
+        alert("Please select both attendee and event.");
+        return;
+      }
+
+      const body = JSON.stringify({ attendeeId, eventId });
+
+      fetch("http://localhost/event_mng/api_assign_event.php", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: body,
+      })
+        .then(response => response.json())
+        .then(data => {
+          if (data.message) {
+            alert(data.message);
+            hideAssignEventForm(); 
+          } else {
+            alert("Error: " + (data.error || "Something went wrong"));
+          }
+        })
+        .catch(error => {
+          console.error("Error assigning event:", error);
+          alert("There was an error processing your request.");
+        });
+    }
+
+    fetchAttendeesForDropdown();
+    fetchEventsForDropdown();
+  </script>
+
+</body>
+</html>
