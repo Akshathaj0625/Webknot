@@ -1,0 +1,1 @@
+A web-based dashboard to streamline the process of creating events, managing attendees, assigning tasks, and tracking progress. This project uses XAMPP for the backend with PHP and MySQL (via PHPMyAdmin) and HTML/CSS/JavaScript for the frontend
